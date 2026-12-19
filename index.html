@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحليل أداء الخريج</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #141822;
+      --panel-2: #1b2130;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #2563eb;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+
+    /* شاشة افتتاحية بيضاء ملء الشاشة بدون إغلاق تلقائي */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 24px 20px 32px;
+      border-radius: 0;
+      background: #ffffff;
+      color: #111827;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 9999;
+    }
+    .intro-top { display: flex; justify-content: flex-end; }
+    .skip-btn {
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #111827;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .intro-center { max-width: 680px; width: 100%; margin: 0 auto; text-align: center; }
+    .intro-center h1 { margin: 0 0 10px; font-size: 2rem; }
+    .intro-center p { margin: 0 0 24px; color: #4b5563; line-height: 1.7; }
+    .bars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      align-items: end;
+      height: 210px;
+      padding: 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .bar {
+      border-radius: 14px 14px 6px 6px;
+      cursor: pointer;
+      transform-origin: bottom;
+      animation: barGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.15s ease;
+    }
+    .bar:nth-child(1) { animation-delay: 0.08s; }
+    .bar:nth-child(2) { animation-delay: 0.18s; }
+    .bar:nth-child(3) { animation-delay: 0.28s; }
+    .bar:nth-child(4) { animation-delay: 0.38s; }
+    .bar:hover { transform: translateY(-6px) scaleY(1.03); }
+    @keyframes barGrow {
+      from {
+        transform: scaleY(0);
+        opacity: 0.35;
+      }
+      to {
+        transform: scaleY(1);
+        opacity: 1;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bar { animation: none; }
+    }
+    .start-btn {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 15px 20px;
+      border: 0;
+      border-radius: 14px;
+      background: #111827;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* الداشبورد الداكن */
+    .app { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 18px;
+    }
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 720px) { .grid-2x2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-primary { background: var(--accent); border-color: transparent; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* مودال الإدخال و Admin */
+    dialog {
+      width: min(520px, 92vw);
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 6px 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    footer {
+      margin-top: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    @media print {
+      #intro-screen, header .actions, .tabs, dialog, footer, .no-print { display: none !important; }
+      .tab-panel { display: block !important; page-break-inside: avoid; margin-bottom: 16px; }
+      body { background: #fff; color: #000; }
+      .card { border-color: #ccc; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <section id="intro-screen" aria-label="الشاشة الافتتاحية">
+    <div class="intro-top">
+      <button class="skip-btn" id="skipIntroBtn" type="button">تخطي ×</button>
+    </div>
+    <div class="intro-center">
+      <h1>تحليل أداء الخريج</h1>
+      <p>أداة تفاعلية تساعدك على إدخال درجاتك عبر أترامك الدراسية، لتمنحك تقريراً بمعدلك، نقاط قوتك، المواد التي تحتاج تطوير، والدورات والشهادات والوظائف المناسبة لتخصصك.</p>
+      <div class="bars" id="introBars">
+        <div class="bar" data-term="0" style="height: 72%; background: #2563eb;"></div>
+        <div class="bar" data-term="1" style="height: 65%; background: #8b5cf6;"></div>
+        <div class="bar" data-term="2" style="height: 75%; background: #f97316;"></div>
+        <div class="bar" data-term="3" style="height: 76%; background: #eab308;"></div>
+      </div>
+      <p class="muted" id="introBarHint" style="margin-top: 12px;">اضغط على أي عمود لاستعراض تفاصيله أو ابدأ إدخال درجاتك</p>
+    </div>
+    <button class="start-btn" id="startBtn" type="button">ابدأ التحليل الآن</button>
+  </section>
+
+  <main class="app">
+    <header>
+      <div>
+        <h2 style="margin:0">لوحة تحليل أداء الخريج</h2>
+        <div class="muted" id="gpaSummary">المعدل التراكمي: --</div>
+      </div>
+      <div class="actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="reopenIntroBtn" type="button">الافتتاحية</button>
+        <button class="btn btn-primary" onclick="window.print()" type="button">طباعة / PDF</button>
+      </div>
+    </header>
+
+    <section class="grid-2x2" id="termsGrid"></section>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="btn btn-primary" data-tab="overview" type="button">الملخص</button>
+        <button class="btn" data-tab="strengths" type="button">نقاط القوة والتطوير</button>
+        <button class="btn" data-tab="career" type="button">الشهادات والوظائف</button>
+      </div>
+      <div class="tab-panel active" id="tab-overview"></div>
+      <div class="tab-panel" id="tab-strengths"></div>
+      <div class="tab-panel" id="tab-career"></div>
+    </section>
+
+    <footer>
+      <span>حفظ تلقائي عبر المتصفح (localStorage)</span>
+      <button class="btn" id="adminBtn" type="button">admin</button>
+    </footer>
+  </main>
+
+  <dialog id="gradeDialog">
+    <h3 id="dialogTitle" style="margin-top:0">إدخال درجات الترم</h3>
+    <form method="dialog" id="gradeForm">
+      <input type="hidden" id="termIndexInput" />
+      <label>اسم المادة</label>
+      <input id="courseName" required placeholder="مثال: شبكات الحاسب" />
+      <label>الدرجة (من 100)</label>
+      <input id="courseScore" type="number" min="0" max="100" required placeholder="90" />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" type="button" onclick="gradeDialog.close()">إلغاء</button>
+        <button class="btn btn-primary" type="submit">حفظ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="adminDialog">
+    <h3 style="margin-top:0">دخول المشرف (Admin)</h3>
+    <div id="adminLoginView">
+      <label>اسم المستخدم</label>
+      <input id="adminUser" placeholder="admin" />
+      <label>كلمة المرور</label>
+      <input id="adminPass" type="password" placeholder="1234" />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" type="button" onclick="adminDialog.close()">إغلاق</button>
+        <button class="btn btn-primary" id="adminLoginBtn" type="button">دخول</button>
+      </div>
+    </div>
+    <div id="adminPanelView" style="display:none;">
+      <p class="muted">إدارة بيانات الأترام المخزنة محلياً.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="resetDataBtn" type="button">إعادة ضبط الافتراضي</button>
+        <button class="btn btn-primary" type="button" onclick="adminDialog.close()">تم</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = 'grad_perf_data_v1';
+    const defaultData = [
+      { name: 'الترم الأول', courses: [{ name: 'أساسيات الشبكات', score: 88 }] },
+      { name: 'الترم الثاني', courses: [{ name: 'أنظمة التشغيل', score: 84 }] },
+      { name: 'الترم الثالث', courses: [{ name: 'أمن المعلومات', score: 91 }] },
+      { name: 'الترم الرابع', courses: [{ name: 'إدارة الخوادم', score: 86 }] }
+    ];
+
+    let state = loadData();
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : structuredClone(defaultData);
+      } catch { return structuredClone(defaultData); }
+    }
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    const intro = document.getElementById('intro-screen');
+    const closeIntro = () => { intro.style.display = 'none'; };
+    const replayIntroBars = () => {
+      document.querySelectorAll('#introBars .bar').forEach((bar) => {
+        bar.style.animation = 'none';
+        bar.offsetHeight;
+        bar.style.animation = '';
+      });
+    };
+    document.getElementById('skipIntroBtn').addEventListener('click', closeIntro);
+    document.getElementById('startBtn').addEventListener('click', closeIntro);
+    document.getElementById('reopenIntroBtn').addEventListener('click', () => {
+      intro.style.display = 'flex';
+      replayIntroBars();
+    });
+
+    document.querySelectorAll('#introBars .bar').forEach(bar => {
+      bar.addEventListener('click', () => {
+        const idx = Number(bar.dataset.term);
+        const avg = calcTermAvg(state[idx]);
+        document.getElementById('introBarHint').textContent = `${state[idx].name}: متوسط ${avg ?? '--'}%`;
+      });
+    });
+
+    function calcTermAvg(term) {
+      if (!term.courses.length) return null;
+      return (term.courses.reduce((s, c) => s + Number(c.score), 0) / term.courses.length).toFixed(1);
+    }
+
+    const gradeDialog = document.getElementById('gradeDialog');
+    function openGradeModal(termIndex) {
+      document.getElementById('termIndexInput').value = termIndex;
+      document.getElementById('dialogTitle').textContent = `إضافة مادة - ${state[termIndex].name}`;
+      document.getElementById('courseName').value = '';
+      document.getElementById('courseScore').value = '';
+      gradeDialog.showModal();
+    }
+    document.getElementById('gradeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idx = Number(document.getElementById('termIndexInput').value);
+      const name = document.getElementById('courseName').value.trim();
+      const score = Number(document.getElementById('courseScore').value);
+      if (!name || Number.isNaN(score)) return;
+      state[idx].courses.push({ name, score });
+      saveData();
+      gradeDialog.close();
+    });
+
+    document.querySelectorAll('.tabs .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabs .btn').forEach(b => b.classList.remove('btn-primary'));
+        btn.classList.add('btn-primary');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const adminDialog = document.getElementById('adminDialog');
+    document.getElementById('adminBtn').addEventListener('click', () => {
+      document.getElementById('adminLoginView').style.display = 'block';
+      document.getElementById('adminPanelView').style.display = 'none';
+      adminDialog.showModal();
+    });
+    document.getElementById('adminLoginBtn').addEventListener('click', () => {
+      const u = document.getElementById('adminUser').value.trim();
+      const p = document.getElementById('adminPass').value.trim();
+      if (u === 'admin' && p === '1234') {
+        document.getElementById('adminLoginView').style.display = 'none';
+        document.getElementById('adminPanelView').style.display = 'block';
+      } else {
+        alert('بيانات الدخول غير صحيحة');
+      }
+    });
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      state = structuredClone(defaultData);
+      saveData();
+    });
+
+    function render() {
+      const grid = document.getElementById('termsGrid');
+      grid.innerHTML = '';
+      const allCourses = state.flatMap(t => t.courses);
+      const overall = allCourses.length
+        ? (allCourses.reduce((s, c) => s + Number(c.score), 0) / allCourses.length).toFixed(1)
+        : '--';
+      document.getElementById('gpaSummary').textContent = `المعدل التراكمي: ${overall}% | إجمالي المواد: ${allCourses.length}`;
+
+      state.forEach((term, idx) => {
+        const avg = calcTermAvg(term);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>${term.name}</h3>
+            <span class="muted">المتوسط: ${avg ?? '--'}%</span>
+          </div>
+          <ul style="margin:8px 0 12px; padding-right:18px;">
+            ${term.courses.map(c => `<li>${c.name} — <strong>${c.score}%</strong></li>`).join('') || '<li class="muted">لا توجد مواد</li>'}
+          </ul>
+          <button class="btn" type="button">+ إضافة مادة</button>
+        `;
+        card.querySelector('button').addEventListener('click', () => openGradeModal(idx));
+        grid.appendChild(card);
+      });
+
+      document.getElementById('tab-overview').innerHTML = `<p>متوسط الأداء العام: <strong>${overall}%</strong> عبر 4 أترام دراسية.</p>`;
+      const sorted = [...allCourses].sort((a, b) => b.score - a.score);
+      const top = sorted.slice(0, 2).map(c => c.name).join('، ') || 'لا يوجد';
+      const low = sorted.slice(-2).map(c => c.name).join('، ') || 'لا يوجد';
+      document.getElementById('tab-strengths').innerHTML = `<p><strong>نقاط القوة:</strong> ${top}</p><p><strong>تحتاج تطوير:</strong> ${low}</p>`;
+      document.getElementById('tab-career').innerHTML = `<p><strong>شهادات مقترحة:</strong> CCNA، CompTIA Security+، أساسيات السحابة.</p><p><strong>مسارات وظيفية:</strong> فني شبكات، مسؤول أنظمة، دعم فني.</p>`;
+    }
+
+    render();
+  </script>
+</body>
+</html>
